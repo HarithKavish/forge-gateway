@@ -1,8 +1,13 @@
 name: Deploy Worker
 
-# The forge-gateway Worker deploys from main through this workflow, not by hand. A pull request
-# that touches it gets a type-check and a dry-run build instead, so a bundle that will not build
-# is caught before it reaches main.
+# The forge-gateway Worker deploys from main, not by hand. A pull request that touches it gets a
+# type-check and a dry-run build instead, so a bundle that will not build is caught before it
+# reaches main.
+#
+# The CI fleet (.fleet/pipeline.json, HarithKavish/ci) deploys main while the repository variable
+# DEPLOY_VIA is "fleet". This workflow's deploy job is then the backup: a push skips it, so main
+# is never deployed twice, and a manual run (Actions > Deploy Worker > Run workflow) still
+# deploys. If the fleet is down, run it by hand or delete DEPLOY_VIA.
 #
 # wrangler is pinned and called directly, rather than through wrangler-action with no version,
 # which installs whatever wrangler that action defaults to.
@@ -53,8 +58,12 @@ jobs:
 
   deploy:
     # Only main is production. A manual run from any other branch does nothing, so an unmerged
-    # branch can never end up serving the gateway.
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # branch can never end up serving the gateway. A push deploys only when the fleet does not
+    # (see DEPLOY_VIA at the top).
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && vars.DEPLOY_VIA != 'fleet'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
