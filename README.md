@@ -14,8 +14,13 @@ the browser.
 
 ## Where it lives
 
-Deployed on Cloudflare Workers. No live URL yet — first deploy is still
-pending (`wrangler deploy`).
+Deployed on Cloudflare Workers, live at
+https://forge-gateway.harithkavish40.workers.dev — nothing is served without a
+valid token: unauthenticated requests to the event and presence endpoints get
+401, and the WebSocket endpoint requires a viewer token on upgrade. The first
+deploy was done manually; deploys after that are declared in the repository via
+`.github/workflows/deploy-worker.yml` (triggers on push to `main`, requires
+the `CLOUDFLARE_API_TOKEN` Actions secret).
 
 ## How to run it
 
@@ -33,7 +38,8 @@ and authenticates this Worker's callback to Forge. `FORGE_CALLBACK_URL`
 (`wrangler.toml`, a plain var — defaults to `http://localhost:3000`) needs to
 point at wherever Forge actually runs.
 
-Deploy with `npm run deploy`. Typecheck with `npm run typecheck`.
+Merging to main deploys it, through `.github/workflows/deploy-worker.yml`; pull requests get a
+type-check and a dry-run build. Typecheck locally with `npm run typecheck`.
 
 ## Connecting a real Claude Code session
 
@@ -62,9 +68,11 @@ request). It's valid for 90 days.
 Revoking a session in Forge (`/worldview` → Revoke) does take effect here,
 but not instantly: this gateway verifies a pairing token's signature
 locally and never re-checks Forge on every event, so it re-checks
-periodically instead (`POST /api/gateway/sessions/status`, every 5 minutes
-— see `src/presence.ts`). A revoked token is rejected within one interval
-of being revoked, not immediately. Rotating `GATEWAY_SHARED_SECRET` remains
+periodically instead (`POST /api/gateway/sessions/status`, about every 6
+minutes while at least one session is online, and never while none is — see
+`src/presence.ts`). A revoked token is rejected within one interval of being
+revoked, not immediately. A session that has been offline for 6 hours is
+forgotten, and the gateway's alarm stops once nothing is left to track. Rotating `GATEWAY_SHARED_SECRET` remains
 the only way to invalidate a token instantly, at the cost of invalidating
 every pairing *and* viewer token everywhere at once.
 
