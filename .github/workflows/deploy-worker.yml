@@ -41,12 +41,15 @@ jobs:
   check:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - run: npm ci
+      - run: npm ci --ignore-scripts # no dependency here needs an install script
       - run: npm run typecheck
       - name: Build the bundle without deploying it
         run: npx --yes wrangler@4.160.1 deploy --dry-run --outdir dist
@@ -56,12 +59,18 @@ jobs:
     # branch can never end up serving the gateway.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Holds the Cloudflare token once it moves out of the repository secrets; restrict it
+    # to main (Settings > Environments) so a workflow on any other branch cannot read it.
+    environment: cloudflare-workers
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - run: npm ci
+      - run: npm ci --ignore-scripts # no dependency here needs an install script
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
