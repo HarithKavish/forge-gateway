@@ -72,9 +72,10 @@ periodically instead (`POST /api/gateway/sessions/status`, about every 6
 minutes while at least one session is online, and never while none is — see
 `src/presence.ts`). A revoked token is rejected within one interval of being
 revoked, not immediately. A session that has been offline for 6 hours is
-forgotten, and the gateway's alarm stops once nothing is left to track. Rotating `GATEWAY_SHARED_SECRET` remains
-the only way to invalidate a token instantly, at the cost of invalidating
-every pairing *and* viewer token everywhere at once.
+forgotten, and the gateway's alarm stops once nothing is left to track.
+Rotating `GATEWAY_SHARED_SECRET` remains the only way to invalidate a token
+instantly, at the cost of invalidating every pairing *and* viewer token
+everywhere at once.
 
 ## How registration works
 
